@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Panel Digital Promocional — Sabores del Taragüí</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Playfair Display & Plus Jakarta Sans -->
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
+  <!-- Font Awesome -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            serif: ['"Playfair Display"', 'serif'],
+            sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+          },
+          colors: {
+            madera: '#1E1611',
+            maderaMedia: '#2B2019',
+            terracota: '#B84A27',
+            terracotaHover: '#9E3D1E',
+            dorado: '#E5A93C',
+            crema: '#FAF7F2',
+            cremaOscuro: '#EFE7DA',
+            monte: '#2E5A36',
+            chroma: '#00FF00'
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    /* Animación fluida e infinita del ticker superior */
+    @keyframes marqueeScroll {
+      0% {
+        transform: translate3d(0, 0, 0);
+      }
+      100% {
+        transform: translate3d(-50%, 0, 0);
+      }
+    }
+
+    .ticker-wrapper {
+      overflow: hidden;
+      width: 100%;
+      position: relative;
+      user-select: none;
+    }
+
+    .ticker-track {
+      display: flex;
+      width: max-content;
+      animation: marqueeScroll var(--ticker-speed, 32s) linear infinite;
+      will-change: transform;
+    }
+
+    /* Pausar suavemente al pasar el cursor por encima */
+    .ticker-wrapper:hover .ticker-track {
+      animation-play-state: paused;
+    }
+
+    /* Estilo sutil para textura de madera/cuero en la barra */
+    .rustic-bar {
+      background: linear-gradient(90deg, #1A120D 0%, #2A1D15 50%, #1A120D 100%);
+      border-bottom: 3px solid #E5A93C;
+      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.45);
+    }
+
+    /* Modo OBS / Chroma Key */
+    body.obs-chroma-mode {
+      background-color: #00FF00 !important;
+      background-image: none !important;
+    }
+
+    /* Transiciones suaves */
+    .fade-in {
+      animation: fadeIn 0.3s ease-in-out;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body class="bg-crema text-madera font-sans min-h-screen flex flex-col transition-colors duration-300">
+
+  <!-- ===================================================================== -->
+  <!-- 1. BARRA SUPERIOR ANIMADA (TICKER / MARQUEE CONTINUO DE DERECHA A IZQ) -->
+  <!-- ===================================================================== -->
+  <header id="promo-ticker-bar" class="rustic-bar sticky top-0 z-50 w-full">
+    <div class="flex items-center">
+      <!-- Etiqueta fija izquierda de marca / alerta -->
+      <div class="hidden sm:flex items-center gap-2.5 bg-terracota text-crema px-5 py-3.5 font-extrabold text-xs md:text-sm tracking-wider uppercase shrink-0 border-r-2 border-dorado/40 shadow-md z-10">
+        <span class="relative flex h-2.5 w-2.5">
+          <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-dorado opacity-75"></span>
+          <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-dorado"></span>
+        </span>
+        <span>SABORES DEL TARAGÜÍ</span>
+      </div>
+
+      <!-- Pista deslizante continua (se duplica por JS para loop sin cortes) -->
+      <div class="ticker-wrapper py-3" title="Pasa el mouse para pausar el desplazamiento">
+        <div id="ticker-track" class="ticker-track flex items-center">
+          <!-- El contenido dinámico se renderiza aquí desde JavaScript -->
+        </div>
+      </div>
+
+      <!-- Botón rápido en la barra para compra directa -->
+      <a id="top-wa-btn" href="#" target="_blank" rel="noopener noreferrer"
+         class="hidden lg:flex items-center gap-2 bg-[#25D366] hover:bg-[#1ebe5d] text-madera font-extrabold text-xs px-5 py-3.5 uppercase tracking-wide shrink-0 transition-colors z-10 shadow-md">
+        <i class="fa-brands fa-whatsapp text-lg"></i>
+        <span>Pedir PDF</span>
+      </a>
+    </div>
+  </header>
+
+  <!-- Botón flotante para salir del Modo OBS (solo visible cuando OBS está activo) -->
+  <div id="obs-exit-bar" class="hidden fixed bottom-6 right-6 z-50 fade-in">
+    <button onclick="toggleOBSMode()" class="flex items-center gap-2.5 bg-madera/95 hover:bg-madera text-crema border-2 border-dorado px-5 py-3 rounded-full shadow-2xl font-bold text-sm cursor-pointer transition-transform hover:scale-105">
+      <i class="fa-solid fa-eye text-dorado"></i>
+      <span>Salir de Modo OBS / Volver al Panel</span>
+    </button>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- 2. PANEL DIGITAL DE VISTA PREVIA Y CENTRO DE CONTROL (SERGIO SALINAS) -->
+  <!-- ===================================================================== -->
+  <main id="control-panel-main" class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+
+    <!-- Encabezado de bienvenida y acciones rápidas -->
+    <div class="bg-madera text-crema rounded-2xl p-6 sm:p-8 shadow-xl border border-dorado/30 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
+      <div class="space-y-2">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-terracota/25 border border-terracota text-dorado text-xs font-bold tracking-widest uppercase">
+          <i class="fa-solid fa-sliders"></i> Centro de Control Digital • YouTube &amp; Streaming
+        </div>
+        <h1 class="font-serif text-2xl sm:text-3xl lg:text-4xl font-extrabold text-crema leading-tight">
+          Sabores del Taragüí: <span class="text-dorado">Recetas Caseras Camperas</span>
+        </h1>
+        <p class="text-crema/80 text-sm sm:text-base max-w-2xl">
+          Panel de gestión promocional de <strong class="text-crema">Sergio Javier Salinas</strong>. Editá precios, ajustá la velocidad de la cinta superior o activá el fondo Chroma Key para capturar la barra en OBS Studio.
+        </p>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-3 shrink-0">
+        <button onclick="toggleOBSMode()" class="flex items-center gap-2.5 bg-monte hover:bg-[#24492b] text-crema font-bold px-5 py-3.5 rounded-xl border border-crema/20 shadow-lg transition-all cursor-pointer">
+          <i class="fa-solid fa-video text-dorado"></i>
+          <span>Modo OBS / Overlay YouTube</span>
+        </button>
+
+        <a id="hero-wa-btn" href="#" target="_blank" rel="noopener noreferrer"
+           class="flex items-center gap-2.5 bg-[#25D366] hover:bg-[#20bd5a] text-madera font-extrabold px-5 py-3.5 rounded-xl shadow-lg transition-all">
+          <i class="fa-brands fa-whatsapp text-xl"></i>
+          <span>Probar Link WhatsApp</span>
+        </a>
+      </div>
+    </div>
+
+    <!-- Grid principal: Izquierda (Vista previa tarjeta de venta) | Derecha (Editor en vivo) -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+
+      <!-- COLUMNA IZQUIERDA (5 cols): Tarjeta de Oferta en Vivo + Velocidad -->
+      <div class="lg:col-span-5 space-y-6">
+        <!-- Tarjeta de Producto Premium -->
+        <div class="bg-white rounded-2xl shadow-lg border border-cremaOscuro overflow-hidden">
+          <div class="bg-maderaMedia px-6 py-4 border-b-2 border-dorado flex items-center justify-between">
+            <span class="text-xs font-bold uppercase tracking-widest text-dorado">Vista Previa de Oferta</span>
+            <span id="discount-badge-card" class="bg-terracota text-crema text-xs font-extrabold px-3 py-1 rounded-full">
+              57% OFF HOY
+            </span>
+          </div>
+
+          <div class="p-6 space-y-5">
+            <div>
+              <h2 class="font-serif text-2xl font-bold text-madera">Recetario Digital PDF</h2>
+              <p class="text-sm text-madera/70 mt-1">Edición ilustrada lista para celular, tablet o impresión en papel.</p>
+            </div>
+
+            <!-- Caja de Precios Dinámica -->
+            <div class="bg-crema rounded-xl p-5 border border-cremaOscuro flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div>
+                <p class="text-xs font-bold uppercase tracking-wider text-madera/60">Precio Regular</p>
+                <p id="preview-old-price" class="text-lg font-bold text-terracota line-through decoration-2">
+                  ANTES: $15.000 ARS
+                </p>
+              </div>
+              <div class="sm:text-right">
+                <p class="text-xs font-bold uppercase tracking-wider text-monte">Precio Promocional</p>
+                <p id="preview-new-price" class="font-serif text-3xl font-extrabold text-madera">
+                  $6.500 ARS
+                </p>
+              </div>
+            </div>
+
+            <!-- Lista de Beneficios Sincronizada -->
+            <div class="space-y-2.5">
+              <p class="text-xs font-extrabold uppercase tracking-wider text-madera/60">Incluye con tu compra:</p>
+              <ul id="preview-benefits-list" class="space-y-2 text-sm font-medium text-madera/90">
+                <!-- Sincronizado con los inputs -->
+              </ul>
+            </div>
+
+            <!-- Botón de Compra Directa -->
+            <div class="pt-2">
+              <a id="card-wa-btn" href="#" target="_blank" rel="noopener noreferrer"
+                 class="w-full flex items-center justify-center gap-3 bg-terracota hover:bg-terracotaHover text-crema font-extrabold py-4 px-6 rounded-xl shadow-md transition-all text-base">
+                <i class="fa-brands fa-whatsapp text-2xl text-[#4ADE80]"></i>
+                <span>COMPRAR POR WHATSAPP AHORA</span>
+              </a>
+              <p class="text-center text-xs text-madera/60 mt-2.5">
+                Atención directa: <strong>Sergio Javier Salinas</strong> (+54 9 3777-382385)
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Control de Velocidad y Apariencia de la Cinta -->
+        <div class="bg-white rounded-2xl p-6 shadow-md border border-cremaOscuro space-y-4">
+          <div class="flex items-center justify-between">
+            <label for="speed-slider" class="font-bold text-sm text-madera flex items-center gap-2">
+              <i class="fa-solid fa-gauge-high text-terracota"></i>
+              Velocidad de la Cinta Superior
+            </label>
+            <span id="speed-label" class="text-xs font-extrabold bg-cremaOscuro text-madera px-2.5 py-1 rounded-md">
+              Normal (32s)
+            </span>
+          </div>
+          <input id="speed-slider" type="range" min="12" max="60" value="32"
+                 class="w-full accent-terracota cursor-pointer">
+          <div class="flex justify-between text-xs text-madera/60 font-medium">
+            <span>Más Rápido</span>
+            <span>Equilibrado</span>
+            <span>Más Lento</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- COLUMNA DERECHA (7 cols): Editor en Tiempo Real -->
+      <div class="lg:col-span-7 bg-white rounded-2xl p-6 sm:p-8 shadow-lg border border-cremaOscuro space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-cremaOscuro pb-4">
+          <div>
+            <h2 class="font-serif text-2xl font-bold text-madera">Editor en Tiempo Real</h2>
+            <p class="text-sm text-madera/70">Cualquier cambio que escribas se actualiza al instante en la barra superior.</p>
+          </div>
+          <button onclick="resetDefaults()" class="self-start sm:self-auto text-xs font-bold text-terracota hover:text-terracotaHover bg-crema px-3.5 py-2 rounded-lg border border-cremaOscuro transition-colors cursor-pointer">
+            <i class="fa-solid fa-rotate-left mr-1"></i> Restaurar Valores
+          </button>
+        </div>
+
+        <!-- Edición de Precios y Descuento -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 bg-crema/70 p-4 rounded-xl border border-cremaOscuro">
+          <div>
+            <label for="input-old-price" class="block text-xs font-bold uppercase tracking-wider text-madera/70 mb-1.5">
+              Precio Anterior (Tachado)
+            </label>
+            <input id="input-old-price" type="text" value="ANTES: $15.000 ARS"
+                   class="w-full rounded-lg border border-cremaOscuro bg-white px-3.5 py-2.5 text-sm font-bold text-terracota focus:outline-none focus:border-terracota">
+          </div>
+
+          <div>
+            <label for="input-new-price" class="block text-xs font-bold uppercase tracking-wider text-madera/70 mb-1.5">
+              Precio Rebajado Hoy
+            </label>
+            <input id="input-new-price" type="text" value="¡OFERTA HOY: $6.500 ARS!"
+                   class="w-full rounded-lg border border-cremaOscuro bg-white px-3.5 py-2.5 text-sm font-extrabold text-monte focus:outline-none focus:border-monte">
+          </div>
+
+          <div>
+            <label for="input-discount-tag" class="block text-xs font-bold uppercase tracking-wider text-madera/70 mb-1.5">
+              Etiqueta Descuento
+            </label>
+            <input id="input-discount-tag" type="text" value="57% OFF"
+                   class="w-full rounded-lg border border-cremaOscuro bg-white px-3.5 py-2.5 text-sm font-extrabold text-madera focus:outline-none focus:border-dorado">
+          </div>
+        </div>
+
+        <!-- Edición de los 5 Beneficios -->
+        <div class="space-y-3.5">
+          <div class="flex items-center justify-between">
+            <label class="text-xs font-extrabold uppercase tracking-wider text-madera/70">
+              Textos de los Beneficios en Movimiento
+            </label>
+            <span class="text-xs text-monte font-semibold"><i class="fa-solid fa-circle-check mr-1"></i>Sincronizado en vivo</span>
+          </div>
+
+          <div class="space-y-3" id="benefits-inputs-container">
+            <div>
+              <label class="text-xs font-semibold text-madera/60 mb-1 block">Beneficio 1 (Contenido principal)</label>
+              <input type="text" data-benefit-index="0"
+                     value="📖 +40 Recetas Camperas Auténticas"
+                     class="benefit-input w-full rounded-xl border border-cremaOscuro bg-crema/40 focus:bg-white px-4 py-2.5 text-sm font-medium text-madera focus:outline-none focus:border-terracota transition-colors">
+            </div>
+
+            <div>
+              <label class="text-xs font-semibold text-madera/60 mb-1 block">Beneficio 2 (Técnica tradicional)</label>
+              <input type="text" data-benefit-index="1"
+                     value="🔥 Secretos de Fuego de Leña y Olla de Hierro"
+                     class="benefit-input w-full rounded-xl border border-cremaOscuro bg-crema/40 focus:bg-white px-4 py-2.5 text-sm font-medium text-madera focus:outline-none focus:border-terracota transition-colors">
+            </div>
+
+            <div>
+              <label class="text-xs font-semibold text-madera/60 mb-1 block">Beneficio 3 (Regalos incluidos)</label>
+              <input type="text" data-benefit-index="2"
+                     value="🎁 3 BONUS GRATIS INCLUIDOS (Salsas y Escabeches, Dulces Regionales, Guía de Cortes)"
+                     class="benefit-input w-full rounded-xl border border-cremaOscuro bg-crema/40 focus:bg-white px-4 py-2.5 text-sm font-medium text-madera focus:outline-none focus:border-terracota transition-colors">
+            </div>
+
+            <div>
+              <label class="text-xs font-semibold text-madera/60 mb-1 block">Beneficio 4 (Formato digital)</label>
+              <input type="text" data-benefit-index="3"
+                     value="📱 Formato PDF Listo para Celular e Imprimir"
+                     class="benefit-input w-full rounded-xl border border-cremaOscuro bg-crema/40 focus:bg-white px-4 py-2.5 text-sm font-medium text-madera focus:outline-none focus:border-terracota transition-colors">
+            </div>
+
+            <div>
+              <label class="text-xs font-semibold text-madera/60 mb-1 block">Beneficio 5 (Entrega rápida)</label>
+              <input type="text" data-benefit-index="4"
+                     value="⚡ Entrega Inmediata por WhatsApp"
+                     class="benefit-input w-full rounded-xl border border-cremaOscuro bg-crema/40 focus:bg-white px-4 py-2.5 text-sm font-medium text-madera focus:outline-none focus:border-terracota transition-colors">
+            </div>
+          </div>
+        </div>
+
+        <!-- Nota de uso para OBS Studio -->
+        <div class="bg-cremaOscuro/60 rounded-xl p-4 flex items-start gap-3.5 text-xs text-madera/80">
+          <i class="fa-solid fa-circle-info text-terracota text-base mt-0.5"></i>
+          <div class="space-y-1">
+            <p class="font-bold text-madera">¿Cómo usarlo en tus videos o directos de YouTube?</p>
+            <p>Hacé clic en <strong>"Modo OBS / Overlay YouTube"</strong> arriba. La pantalla cambiará a verde Chroma Key puro (<code class="bg-white px-1.5 py-0.5 rounded">#00FF00</code>) dejando únicamente la barra animada arriba. En OBS agregá <em>Captura de ventana</em> + filtro <em>Fondo Chroma</em> para superponerla sobre tu cocina.</p>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </main>
+
+  <script>
+    // Estado inicial de la promoción
+    const defaultState = {
+      oldPrice: "ANTES: $15.000 ARS",
+      newPrice: "¡OFERTA HOY: $6.500 ARS!",
+      discountTag: "57% OFF",
+      benefits: [
+        "📖 +40 Recetas Camperas Auténticas",
+        "🔥 Secretos de Fuego de Leña y Olla de Hierro",
+        "🎁 3 BONUS GRATIS INCLUIDOS (Salsas y Escabeches, Dulces Regionales, Guía de Cortes)",
+        "📱 Formato PDF Listo para Celular e Imprimir",
+        "⚡ Entrega Inmediata por WhatsApp"
+      ],
+      speedSeconds: 32,
+      obsMode: false
+    };
+
+    let currentState = JSON.parse(JSON.stringify(defaultState));
+
+    // Referencias del DOM
+    const tickerTrack = document.getElementById("ticker-track");
+    const inputOldPrice = document.getElementById("input-old-price");
+    const inputNewPrice = document.getElementById("input-new-price");
+    const inputDiscountTag = document.getElementById("input-discount-tag");
+    const benefitInputs = document.querySelectorAll(".benefit-input");
+    const speedSlider = document.getElementById("speed-slider");
+    const speedLabel = document.getElementById("speed-label");
+
+    const previewOldPrice = document.getElementById("preview-old-price");
+    const previewNewPrice = document.getElementById("preview-new-price");
+    const discountBadgeCard = document.getElementById("discount-badge-card");
+    const previewBenefitsList = document.getElementById("preview-benefits-list");
+
+    const topWaBtn = document.getElementById("top-wa-btn");
+    const heroWaBtn = document.getElementById("hero-wa-btn");
+    const cardWaBtn = document.getElementById("card-wa-btn");
+
+    // Generar enlace de WhatsApp con mensaje prearmado para Sergio Javier Salinas
+    function updateWhatsAppLinks() {
+      const phone = "5493777382385";
+      const message = `¡Hola Sergio Javier Salinas! Vi tu promoción en YouTube del recetario digital PDF "Sabores del Taragüí: Recetas Caseras Camperas Correntinas" (${currentState.newPrice}) con los 3 BONUS GRATIS incluidos. ¿Cómo hago para comprarlo y recibirlo ahora?`;
+      const waUrl = `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
+
+      topWaBtn.href = waUrl;
+      heroWaBtn.href = waUrl;
+      cardWaBtn.href = waUrl;
+    }
+
+    // Construir un bloque completo de elementos para la cinta animada
+    function buildTickerSequenceHTML() {
+      const benefitsHTML = currentState.benefits
+        .filter(text => text.trim() !== "")
+        .map(text => `
+          <span class="inline-flex items-center gap-2 text-crema font-semibold text-sm sm:text-base tracking-wide px-5">
+            ${escapeHTML(text)}
+          </span>
+          <span class="text-dorado/60 text-xs">✦</span>
+        `)
+        .join("");
+
+      const priceBlockHTML = `
+        <span class="inline-flex items-center gap-3 bg-maderaMedia/90 border border-dorado/50 rounded-full px-4 py-1 mx-4 shadow-inner">
+          <span class="text-xs sm:text-sm font-bold text-crema/70 line-through decoration-terracota decoration-2">
+            ${escapeHTML(currentState.oldPrice)}
+          </span>
+          <span class="text-sm sm:text-base font-extrabold text-dorado tracking-wide">
+            ${escapeHTML(currentState.newPrice)}
+          </span>
+          <span class="bg-terracota text-crema text-xs font-extrabold px-2.5 py-0.5 rounded-full uppercase">
+            ${escapeHTML(currentState.discountTag)}
+          </span>
+        </span>
+        <span class="text-dorado/60 text-xs">✦</span>
+      `;
+
+      return `<div class="flex items-center shrink-0">${benefitsHTML}${priceBlockHTML}</div>`;
+    }
+
+    // Renderizar la cinta duplicada para bucle continuo sin saltos
+    function renderTickerAndPreview() {
+      const sequence = buildTickerSequenceHTML();
+      // Duplicamos el bloque 2 veces para que translate3d(-50%) sea completamente imperceptible
+      tickerTrack.innerHTML = sequence + sequence;
+
+      // Actualizar tarjeta de vista previa
+      previewOldPrice.textContent = currentState.oldPrice;
+      previewNewPrice.textContent = currentState.newPrice.replace(/¡|!|OFERTA HOY:\s*/gi, "");
+      discountBadgeCard.textContent = `${currentState.discountTag} HOY`;
+
+      // Actualizar lista en tarjeta de vista previa
+      previewBenefitsList.innerHTML = currentState.benefits
+        .filter(text => text.trim() !== "")
+        .map(text => `
+          <li class="flex items-start gap-2.5 bg-crema/60 px-3 py-2 rounded-lg border border-cremaOscuro/60">
+            <span>${escapeHTML(text)}</span>
+          </li>
+        `)
+        .join("");
+
+      updateWhatsAppLinks();
+    }
+
+    // Escapar caracteres HTML por seguridad al escribir en inputs
+    function escapeHTML(str) {
+      const div = document.createElement("div");
+      div.textContent = str;
+      return div.innerHTML;
+    }
+
+    // Eventos de escucha en tiempo real
+    inputOldPrice.addEventListener("input", (e) => {
+      currentState.oldPrice = e.target.value;
+      renderTickerAndPreview();
+    });
+
+    inputNewPrice.addEventListener("input", (e) => {
+      currentState.newPrice = e.target.value;
+      renderTickerAndPreview();
+    });
+
+    inputDiscountTag.addEventListener("input", (e) => {
+      currentState.discountTag = e.target.value;
+      renderTickerAndPreview();
+    });
+
+    benefitInputs.forEach((input) => {
+      input.addEventListener("input", (e) => {
+        const idx = parseInt(e.target.getAttribute("data-benefit-index"), 10);
+        currentState.benefits[idx] = e.target.value;
+        renderTickerAndPreview();
+      });
+    });
+
+    speedSlider.addEventListener("input", (e) => {
+      const val = parseInt(e.target.value, 10);
+      currentState.speedSeconds = val;
+      tickerTrack.style.setProperty("--ticker-speed", `${val}s`);
+
+      let labelText = "Normal";
+      if (val <= 20) labelText = "Rápida";
+      else if (val >= 45) labelText = "Pausada";
+      speedLabel.textContent = `${labelText} (${val}s)`;
+    });
+
+    // Alternar Modo OBS / Chroma Key para YouTube
+    function toggleOBSMode() {
+      currentState.obsMode = !currentState.obsMode;
+      const body = document.body;
+      const mainPanel = document.getElementById("control-panel-main");
+      const obsExitBar = document.getElementById("obs-exit-bar");
+
+      if (currentState.obsMode) {
+        body.classList.add("obs-chroma-mode");
+        mainPanel.classList.add("hidden");
+        obsExitBar.classList.remove("hidden");
+      } else {
+        body.classList.remove("obs-chroma-mode");
+        mainPanel.classList.remove("hidden");
+        obsExitBar.classList.add("hidden");
+      }
+    }
+
+    // Restaurar valores originales
+    function resetDefaults() {
+      currentState = JSON.parse(JSON.stringify(defaultState));
+      inputOldPrice.value = currentState.oldPrice;
+      inputNewPrice.value = currentState.newPrice;
+      inputDiscountTag.value = currentState.discountTag;
+      benefitInputs.forEach((input, idx) => {
+        input.value = currentState.benefits[idx];
+      });
+      speedSlider.value = currentState.speedSeconds;
+      tickerTrack.style.setProperty("--ticker-speed", `${currentState.speedSeconds}s`);
+      speedLabel.textContent = `Normal (${currentState.speedSeconds}s)`;
+      renderTickerAndPreview();
+    }
+
+    // Inicialización al cargar
+    window.addEventListener("DOMContentLoaded", () => {
+      tickerTrack.style.setProperty("--ticker-speed", `${currentState.speedSeconds}s`);
+      renderTickerAndPreview();
+    });
+  </script>
+</body>
+</html>
